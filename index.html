@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movimientos del celular</title>
+<meta name="theme-color" content="#4fb3e8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--sky:#4fb3e8;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1f8);--soft:light-dark(#5b6b80,#9fb2c4);--line:light-dark(#dbe6ef,#1f3349);--field:light-dark(#f3f8fc,#12223a);--acc:#ff7a1a;--ok:light-dark(#1d8a4e,#4ccf86);--bad:light-dark(#c0392b,#ff6b5b);--head:light-dark(#4fb3e8,#123a5c);--headink:light-dark(#10223a,#e8f1f8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:system-ui,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--head);color:var(--headink);padding:18px 16px 22px}
+header .in{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+header h1{font-size:32px}
+header p{margin:4px 0 0;font-size:14px;opacity:.85}
+.badge{flex:none;background:var(--acc);color:#fff;border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+.badge[hidden]{display:none}
+#aviso{max-width:560px;margin:10px auto 0;padding:0 16px;font-size:13px;color:var(--soft)}
+#aviso.mal{color:var(--bad)}
+</style>
+<header>
+  <div class="in">
+    <div>
+      <h1>Movimientos</h1>
+      <p id="sub">Cargá lo del día y exportalo cuando quieras.</p>
+    </div>
+    <span class="badge" id="pend" hidden></span>
+  </div>
+</header>
+<p id="aviso">Conectando…</p>
+
+<style>
+main{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+.tipos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--field);padding:5px;border-radius:14px;margin:6px 0 14px}
+.tipos button{background:transparent;font-size:14px;font-weight:600;padding:0 4px;color:var(--soft)}
+.tipos button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+.tipos button[data-t=EGRESO][aria-pressed=true]{color:var(--bad)}
+.tipos button[data-t=INGRESO][aria-pressed=true]{color:var(--ok)}
+.tipos button[data-t=CRÉDITO][aria-pressed=true]{color:#c98a00}
+.tipos button[data-t=TRANSFERENCIA][aria-pressed=true]{color:#2479b8}
+label{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10px 0 4px}
+input,select{width:100%;min-height:48px;font-size:16px;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px}
+#monto{font-family:system-ui,sans-serif;font-size:34px;min-height:64px;padding:8px 14px}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fila3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+[hidden]{display:none!important}
+#guardar{width:100%;margin-top:16px;background:var(--acc);color:#fff;font-weight:600;font-size:17px;min-height:54px}
+#cancelEd{width:100%;margin-top:8px;background:var(--field)}
+#msg{min-height:22px;margin:8px 2px 0;font-size:14px}
+#msg.mal{color:var(--bad)}#msg.bien{color:var(--ok)}
+</style>
+<main>
+  <form id="f" autocomplete="off" novalidate>
+    <div class="tipos" role="group" aria-label="Tipo de movimiento">
+      <button type="button" data-t="EGRESO" aria-pressed="true">Egreso</button>
+      <button type="button" data-t="INGRESO" aria-pressed="false">Ingreso</button>
+      <button type="button" data-t="CRÉDITO" aria-pressed="false">Crédito</button>
+      <button type="button" data-t="TRANSFERENCIA" aria-pressed="false">Transf.</button>
+    </div>
+
+    <label for="monto">Monto</label>
+    <input id="monto" inputmode="decimal" placeholder="0,00">
+
+    <label for="desc">Descripción</label>
+    <input id="desc" placeholder="Ej.: supermercado" autocapitalize="characters">
+
+    <div class="fila">
+      <div><label for="fecha">Fecha</label><input id="fecha" type="date"></div>
+      <div id="bCat"><label for="cat">Categoría</label><input id="cat" list="lCat" placeholder="Elegí o escribí"></div>
+    </div>
+
+    <div id="bMedio"><label for="medio">Medio de pago</label><input id="medio" list="lMedio" placeholder="Billetera" autocapitalize="characters"></div>
+
+    <div id="bTarj" hidden class="fila3">
+      <div><label for="tarjeta">Tarjeta</label><input id="tarjeta" list="lTarj" autocapitalize="characters"></div>
+      <div><label for="cuotas">Cuotas</label><input id="cuotas" type="number" inputmode="numeric" min="1" value="1"></div>
+      <div><label for="moneda">Moneda</label><select id="moneda"><option>ARS</option><option>USD</option></select></div>
+    </div>
+
+    <div id="bTr" hidden class="fila">
+      <div><label for="desde">Desde</label><input id="desde" list="lCta" autocapitalize="characters"></div>
+      <div><label for="hacia">Hacia</label><input id="hacia" list="lCta" autocapitalize="characters"></div>
+    </div>
+
+    <button id="guardar" type="submit">Guardar egreso</button>
+    <button id="cancelEd" type="button" hidden>Cancelar edición</button>
+    <p id="msg" role="status"></p>
+  </form>
+  <datalist id="lCat"></datalist><datalist id="lMedio"></datalist><datalist id="lTarj"></datalist><datalist id="lCta"></datalist>
+</main>
+
+<style>
+#lista{max-width:560px;margin:0 auto;padding:0 16px}
+#lista h2{font-size:22px;margin:8px 0 6px}
+.dia{font-size:13px;font-weight:600;color:var(--soft);margin:16px 0 4px;display:flex;justify-content:space-between}
+.mov{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mov .d{font-weight:600;overflow-wrap:anywhere}
+.mov .m{font-family:system-ui,sans-serif;font-size:18px;text-align:end;white-space:nowrap}
+.mov .x{grid-column:1/-1;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.mov.EGRESO .m,.mov.CRÉDITO .m{color:var(--bad)}.mov.INGRESO .m{color:var(--ok)}.mov.TRANSFERENCIA .m{color:#2479b8}
+.mov.exp{opacity:.55}
+.mov .acc{margin-inline-start:auto;display:flex;gap:6px}
+.mov .acc button{min-height:36px;padding:0 10px;font-size:13px;background:var(--field)}
+.vacio{color:var(--soft);padding:18px 0}
+</style>
+<section id="lista" aria-label="Movimientos cargados">
+  <h2>Cargados</h2>
+  <div id="movs"><p class="vacio">Todavía no cargaste nada.</p></div>
+</section>
+
+<style>
+#acciones{max-width:560px;margin:18px auto 0;padding:0 16px 48px;display:grid;gap:10px}
+#acciones .p{background:var(--ink);color:var(--bg);font-weight:600;min-height:52px}
+#acciones .s{background:var(--field)}
+#acciones .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#acciones small{color:var(--soft);font-size:13px}
+#copia{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:10px}
+.conf{background:var(--field);border-radius:14px;padding:14px}
+.conf p{margin:0 0 10px}
+.conf .row button:first-child{background:var(--bad);color:#fff}
+</style>
+<section id="acciones" aria-label="Exportar y catálogo">
+  <button class="p" id="exp" type="button">Exportar pendientes</button>
+  <small id="expInfo">Genera un archivo para importar en la PC (Movimientos → 📱 Celular → Importar). Podés mandarlo directo por WhatsApp, mail o Drive.</small>
+  <div id="copiaBox" hidden>
+    <small>Si no se pudo compartir ni descargar el archivo, copiá este texto, guardalo como .json y llevalo a la PC.</small>
+    <textarea id="copia" readonly></textarea>
+    <button class="s" id="copiar" type="button">Copiar texto</button>
+  </div>
+  <div class="row">
+    <button class="s" id="btnCat" type="button">Catálogo</button>
+    <button class="s" id="btnLimpiar" type="button">Borrar exportados</button>
+  </div>
+  <input id="archCat" type="file" accept=".json,application/json" hidden>
+  <small id="catInfo">Sin catálogo: podés escribir los nombres a mano.</small>
+  <div class="conf" id="conf" hidden>
+    <p id="confTxt"></p>
+    <div class="row"><button type="button" id="confSi">Sí, borrar</button><button type="button" class="s" id="confNo">Cancelar</button></div>
+  </div>
+  <button class="s" id="expTodo" type="button">Exportar todo de nuevo</button>
+</section>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const LS_M = "ih_movs_v1", LS_C = "ih_cat_v1";
+const st = { tipo: "EGRESO", movs: [], cat: null, editando: null };
+
+// ---------- utilidades ----------
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const isoADmy = s => { const [a,m,d] = s.split("-"); return `${d}/${m}/${a}`; };
+const dmyAIso = s => { const [d,m,a] = s.split("/"); return `${a}-${m}-${d}`; };
+const clave = dmy => dmy.split("/").reverse().join("");
+const plata = (n, mon) => (mon === "USD" ? "U$S " : "$ ") + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nuevoUid = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const leerMonto = t => { t = String(t).trim().replace(/\$|\s/g, ""); if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); const n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const msg = (t, clase = "") => { const m = $("msg"); m.textContent = t; m.className = clase; };
+const aviso = (t, mal = false) => { $("aviso").textContent = t; $("aviso").className = mal ? "mal" : ""; };
+
+// ---------- tipo de movimiento ----------
+const ROT = { EGRESO: "Guardar egreso", INGRESO: "Guardar ingreso", "CRÉDITO": "Guardar compra con tarjeta", TRANSFERENCIA: "Guardar transferencia" };
+function ponerTipo(t) {
+  st.tipo = t;
+  document.querySelectorAll(".tipos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  $("bMedio").hidden = !(t === "EGRESO" || t === "INGRESO");
+  $("bTarj").hidden = t !== "CRÉDITO";
+  $("bTr").hidden = t !== "TRANSFERENCIA";
+  $("bCat").hidden = t === "TRANSFERENCIA";
+  $("guardar").textContent = st.editando ? "Guardar cambios" : ROT[t];
+}
+
+// ---------- catálogo ----------
+function llenarListas() {
+  const c = st.cat || {};
+  const opts = (id, arr) => { const dl = $(id); dl.replaceChildren(...(arr || []).map(v => { const o = document.createElement("option"); o.value = v; return o; })); };
+  const usadas = k => [...new Set(st.movs.map(m => m[k]).filter(Boolean))];
+  opts("lCat", [...new Set([...(c.categorias || []), ...usadas("categoria")])].filter(v => v !== "TRANSFERENCIA"));
+  opts("lMedio", [...new Set([...(c.billeteras || []), ...st.movs.filter(m => m.tipo === "EGRESO" || m.tipo === "INGRESO").map(m => m.medio)])]);
+  opts("lTarj", [...new Set([...(c.tarjetas || []), ...st.movs.filter(m => m.tipo === "CRÉDITO").map(m => m.medio)])]);
+  opts("lCta", (c.cuentas || []).map(x => x.nombre));
+  $("catInfo").textContent = st.cat
+    ? `Catálogo del ${st.cat.generado}: ${(c.billeteras||[]).length} billeteras, ${(c.tarjetas||[]).length} tarjetas, ${(c.cuentas||[]).length} cuentas, ${(c.categorias||[]).length} categorías.`
+    : "Sin catálogo: podés escribir los nombres a mano. Exportalo desde la PC (Movimientos → 📱 Celular).";
+}
+
+// ---------- lista ----------
+function dibujar() {
+  const movs = [...st.movs].sort((a, b) => (clave(b.fecha) + b.creado).localeCompare(clave(a.fecha) + a.creado));
+  const pend = movs.filter(m => !m.exportado).length;
+  $("pend").hidden = pend === 0;
+  $("pend").textContent = `${pend} sin exportar`;
+  $("exp").textContent = pend ? `Exportar ${pend} pendiente${pend > 1 ? "s" : ""}` : "No hay pendientes";
+  $("exp").disabled = pend === 0;
+  const box = $("movs");
+  if (!movs.length) { box.innerHTML = '<p class="vacio">Todavía no cargaste nada.</p>'; llenarListas(); return; }
+  box.replaceChildren();
+  let dia = null, cab = null, totDia = 0;
+  const cerrarDia = () => { if (cab) cab.lastChild.textContent = totDia ? `Gastos ${plata(totDia, "ARS")}` : ""; };
+  for (const m of movs) {
+    if (m.fecha !== dia) {
+      cerrarDia(); dia = m.fecha; totDia = 0;
+      cab = document.createElement("div"); cab.className = "dia";
+      const a = document.createElement("span"); a.textContent = m.fecha === isoADmy(hoyISO()) ? `Hoy, ${m.fecha}` : m.fecha;
+      cab.append(a, document.createElement("span")); box.append(cab);
+    }
+    if ((m.tipo === "EGRESO" || m.tipo === "CRÉDITO") && m.moneda !== "USD") totDia += m.monto;
+    const el = document.createElement("div"); el.className = `mov ${m.tipo}${m.exportado ? " exp" : ""}`;
+    const d = document.createElement("div"); d.className = "d"; d.textContent = m.descripcion;
+    const v = document.createElement("div"); v.className = "m";
+    v.textContent = (m.tipo === "INGRESO" ? "+" : m.tipo === "TRANSFERENCIA" ? "" : "−") + plata(m.monto, m.tipo === "CRÉDITO" ? m.moneda : "ARS");
+    const x = document.createElement("div"); x.className = "x";
+    const det = m.tipo === "TRANSFERENCIA" ? `${m.medio} → ${m.destino}`
+      : m.tipo === "CRÉDITO" ? `${m.medio}${m.cuotas > 1 ? ` · ${m.cuotas} cuotas` : ""} · ${m.categoria}`
+      : `${m.tipo === "INGRESO" ? "Ingreso" : "Egreso"} · ${m.medio} · ${m.categoria}`;
+    const s1 = document.createElement("span"); s1.textContent = det; x.append(s1);
+    if (m.exportado) { const s2 = document.createElement("span"); s2.textContent = "exportado"; x.append(s2); }
+    const acc = document.createElement("span"); acc.className = "acc";
+    if (!m.exportado) {
+      const be = document.createElement("button"); be.type = "button"; be.textContent = "Editar"; be.dataset.ed = m.uid;
+      const bb = document.createElement("button"); bb.type = "button"; bb.textContent = "Borrar"; bb.dataset.del = m.uid;
+      acc.append(be, bb);
+    }
+    x.append(acc);
+    el.append(d, v, x); box.append(el);
+  }
+  cerrarDia();
+  llenarListas();
+}
+
+// ---------- almacenamiento ----------
+// Todo queda en el celular (almacenamiento del navegador). Se pide que sea
+// "persistente" para que el navegador no lo borre solo por falta de espacio.
+function guardarMov(m) {
+  const i = st.movs.findIndex(x => x.uid === m.uid);
+  if (i >= 0) st.movs[i] = m; else st.movs.push(m);
+  if (!lsSet(LS_M, st.movs)) throw new Error("almacenamiento");
+  dibujar();
+}
+function borrarMov(uid) { st.movs = st.movs.filter(x => x.uid !== uid); lsSet(LS_M, st.movs); dibujar(); }
+function guardarCat(cat) { st.cat = cat; lsSet(LS_C, cat); llenarListas(); }
+
+// ---------- formulario ----------
+function limpiar() {
+  for (const id of ["monto", "desc", "tarjeta", "desde", "hacia"]) $(id).value = "";
+  $("cuotas").value = "1"; $("moneda").value = "ARS";
+  st.editando = null; $("cancelEd").hidden = true; ponerTipo(st.tipo);
+}
+function leerForm() {
+  const t = st.tipo, up = id => $(id).value.trim().toUpperCase();
+  const monto = leerMonto($("monto").value);
+  if (!(monto > 0)) return [null, "Poné un monto mayor a 0."];
+  if (!$("fecha").value) return [null, "Elegí la fecha."];
+  const m = {
+    uid: st.editando || nuevoUid(), tipo: t, fecha: isoADmy($("fecha").value), monto,
+    descripcion: up("desc") || (t === "TRANSFERENCIA" ? "TRANSFERENCIA" : ""),
+    categoria: t === "TRANSFERENCIA" ? "TRANSFERENCIA" : ($("cat").value.trim() || "Sin categoría"),
+    medio: "", destino: "", cuotas: 1, moneda: "ARS",
+    creado: (st.editando && st.movs.find(x => x.uid === st.editando)?.creado) || new Date().toISOString(),
+  };
+  if (!m.descripcion) return [null, "Poné una descripción."];
+  if (t === "EGRESO" || t === "INGRESO") { m.medio = up("medio"); if (!m.medio) return [null, "Elegí el medio de pago."]; }
+  if (t === "CRÉDITO") {
+    m.medio = up("tarjeta"); if (!m.medio) return [null, "Elegí la tarjeta."];
+    m.cuotas = Math.max(1, parseInt($("cuotas").value, 10) || 1); m.moneda = $("moneda").value;
+  }
+  if (t === "TRANSFERENCIA") {
+    m.medio = up("desde"); m.destino = up("hacia");
+    if (!m.medio || !m.destino) return [null, "Elegí desde qué cuenta y hacia cuál."];
+    if (m.medio === m.destino) return [null, "Origen y destino no pueden ser la misma cuenta."];
+    const c = st.cat?.cuentas || [], mo = c.find(x => x.nombre === m.medio)?.moneda, md = c.find(x => x.nombre === m.destino)?.moneda;
+    if (mo && md && mo !== md) return [null, `No se puede: ${m.medio} es en ${mo} y ${m.destino} en ${md}.`];
+  }
+  return [m, ""];
+}
+function cargarEnForm(m) {
+  st.editando = m.uid; ponerTipo(m.tipo);
+  $("monto").value = String(m.monto).replace(".", ","); $("desc").value = m.descripcion; $("fecha").value = dmyAIso(m.fecha);
+  $("cat").value = m.tipo === "TRANSFERENCIA" ? "" : m.categoria;
+  if (m.tipo === "CRÉDITO") { $("tarjeta").value = m.medio; $("cuotas").value = m.cuotas; $("moneda").value = m.moneda; }
+  else if (m.tipo === "TRANSFERENCIA") { $("desde").value = m.medio; $("hacia").value = m.destino; }
+  else $("medio").value = m.medio;
+  $("cancelEd").hidden = false; msg("Editando el movimiento."); scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ---------- exportar ----------
+function armarExport(todos) {
+  const movs = st.movs.filter(m => todos || !m.exportado).map(({ uid, fecha, tipo, descripcion, monto, categoria, medio, destino, moneda, cuotas, creado }) =>
+    ({ uid, fecha, tipo, descripcion, monto, categoria, medio, destino, moneda, cuotas, creado }));
+  return { formato: "InvestHome-movil", version: 1, exportado: new Date().toISOString(), movimientos: movs };
+}
+async function exportar(todos) {
+  const datos = armarExport(todos);
+  if (!datos.movimientos.length) return;
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  const nombre = `movimientos_celular_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const texto = JSON.stringify(datos, null, 1);
+  let ok = false;
+  const arch = new File([texto], nombre, { type: "application/json" });
+  if (navigator.canShare?.({ files: [arch] })) {
+    try { await navigator.share({ files: [arch], title: nombre }); ok = true; }
+    catch (e) { if (e?.name === "AbortError") { $("expInfo").textContent = "Cancelaste el envío: no se marcó nada como exportado."; return; } }
+  }
+  if (!ok) {
+    try {
+      const url = URL.createObjectURL(arch), a = document.createElement("a");
+      a.href = url; a.download = nombre; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000); ok = true;
+    } catch {}
+  }
+  if (!ok) {
+    $("copiaBox").hidden = false; $("copia").value = texto;
+    $("expInfo").textContent = "No se pudo compartir ni descargar el archivo: copiá el texto de abajo.";
+    return;
+  }
+  for (const m of st.movs.filter(m => todos || !m.exportado)) {
+    if (m.exportado) continue;
+    const n = { ...m, exportado: new Date().toISOString() };
+    try { await guardarMov(n); } catch {}
+  }
+  $("expInfo").textContent = `Listo: ${datos.movimientos.length} movimiento(s) en ${nombre}. Importalo en la PC; si lo importás dos veces no se duplica.`;
+}
+
+// ---------- eventos ----------
+document.querySelector(".tipos").addEventListener("click", e => { const b = e.target.closest("button"); if (b) ponerTipo(b.dataset.t); });
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const [m, err] = leerForm();
+  if (!m) { msg(err, "mal"); return; }
+  $("guardar").disabled = true;
+  try { await guardarMov(m); msg(`${st.editando ? "Cambios guardados" : "Guardado"}: ${m.descripcion} ${plata(m.monto, m.tipo === "CRÉDITO" ? m.moneda : "ARS")}`, "bien"); limpiar(); $("monto").focus(); }
+  catch (er) { msg("No se pudo guardar en el celular: borrá los exportados o liberá espacio.", "mal"); }
+  finally { $("guardar").disabled = false; }
+});
+$("cancelEd").addEventListener("click", () => { limpiar(); msg(""); });
+$("movs").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.ed) { const m = st.movs.find(x => x.uid === b.dataset.ed); if (m) cargarEnForm(m); }
+  if (b.dataset.del) { pedirConf("¿Borrar este movimiento? No se puede deshacer.", () => borrarMov(b.dataset.del)); }
+});
+$("exp").addEventListener("click", () => exportar(false));
+$("expTodo").addEventListener("click", () => exportar(true));
+$("copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("copia").value); $("copiar").textContent = "Copiado"; } catch { $("copia").select(); } });
+$("btnCat").addEventListener("click", () => $("archCat").click());
+$("archCat").addEventListener("change", async () => {
+  const f = $("archCat").files[0]; if (!f) return;
+  try {
+    const c = JSON.parse(await f.text());
+    if (c.formato !== "InvestHome-catalogo") throw 0;
+    await guardarCat({ generado: String(c.generado || ""), billeteras: (c.billeteras || []).map(String), tarjetas: (c.tarjetas || []).map(String),
+      cuentas: (c.cuentas || []).map(x => ({ nombre: String(x.nombre), tipo: String(x.tipo || ""), moneda: String(x.moneda || "ARS") })), categorias: (c.categorias || []).map(String) });
+    msg("Catálogo cargado.", "bien");
+  } catch { msg("Ese archivo no es un catálogo de InvestHome.", "mal"); }
+  $("archCat").value = "";
+});
+let accionConf = null;
+function pedirConf(texto, fn) { $("confTxt").textContent = texto; accionConf = fn; $("conf").hidden = false; $("conf").scrollIntoView({ block: "center" }); }
+$("confNo").addEventListener("click", () => { $("conf").hidden = true; accionConf = null; });
+$("confSi").addEventListener("click", async () => { $("conf").hidden = true; const fn = accionConf; accionConf = null; if (fn) await fn(); });
+$("btnLimpiar").addEventListener("click", () => {
+  const exp = st.movs.filter(m => m.exportado);
+  if (!exp.length) { msg("No hay movimientos exportados para borrar."); return; }
+  pedirConf(`¿Borrar ${exp.length} movimiento(s) ya exportado(s)? Hacelo después de importarlos en la PC.`, async () => { for (const m of exp) { try { await borrarMov(m.uid); } catch {} } msg("Exportados borrados.", "bien"); });
+});
+
+// ---------- arranque ----------
+$("fecha").value = hoyISO();
+ponerTipo("EGRESO");
+st.movs = lsGet(LS_M) || []; st.cat = lsGet(LS_C); dibujar();
+
+(async () => {
+  let ok = false;
+  try { ok = await navigator.storage?.persist?.(); } catch {}
+  try { localStorage.setItem("ih_test", "1"); localStorage.removeItem("ih_test"); }
+  catch { aviso("Este navegador no deja guardar datos (¿modo incógnito?). No cargues nada acá.", true); return; }
+  aviso(ok ? "Se guarda en este celular. Exportá cada tanto y no borres los datos del navegador."
+           : "Se guarda en este celular. Instalala en la pantalla de inicio, exportá seguido y no borres los datos del navegador.");
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    try { await navigator.serviceWorker.register("sw.js"); } catch {}
+  }
+})();
+}
+</script>
+</body>
+</html>
